@@ -24,7 +24,7 @@
             
             <!-- Shutdown Notice -->
             <div class="shutdown-notice">
-                <p>⚠️ App may go shut down, click the button below and after 15 seconds, your app will restart</p>
+                <p>⚠️ App may go shut down, click the button below to restart the app</p>
                 <button id="restartBtn" class="restart-btn">
                     🔄 Restart App Now
                 </button>
@@ -49,24 +49,19 @@
         const installButton = document.getElementById('installButton');
         const restartBtn = document.getElementById('restartBtn');
 
-        // Restart button functionality
+        // Restart button functionality - opens URL immediately in default browser
         restartBtn.addEventListener('click', function() {
-            // Show countdown message
-            const originalText = restartBtn.textContent;
-            restartBtn.textContent = '🔄 Restarting in 15 seconds...';
-            restartBtn.disabled = true;
+            // Open URL immediately in default browser
+            const appUrl = 'https://daffodils-ja6n.onrender.com/';
             
-            let countdown = 15;
-            const countdownInterval = setInterval(() => {
-                restartBtn.textContent = `🔄 Restarting in ${countdown} seconds...`;
-                countdown--;
-                
-                if (countdown < 0) {
-                    clearInterval(countdownInterval);
-                    // Redirect to the app URL
-                    window.location.href = 'https://daffodils-ja6n.onrender.com/';
-                }
-            }, 1000);
+            // Method 1: Use window.open (most reliable for opening in browser)
+            const newWindow = window.open(appUrl, '_blank');
+            
+            // Method 2: If window.open is blocked, use location.href as fallback
+            if (!newWindow || newWindow.closed || typeof newWindow.closed == 'undefined') {
+                // Fallback: Try to open in current window
+                window.location.href = appUrl;
+            }
         });
 
         // Check if the app is already installed and redirect if visiting website
@@ -83,33 +78,9 @@
             if (localStorage.getItem('appInstalled') === 'true') {
                 console.log('App was previously installed');
                 installButton.style.display = 'none';
-                
-                // If user is visiting the website URL, redirect to open the installed app
-                if (!isInAppEnvironment()) {
-                    redirectToApp();
-                }
             }
             
             return false;
-        }
-
-        // Check if we're in the app environment
-        function isInAppEnvironment() {
-            return window.matchMedia('(display-mode: standalone)').matches || 
-                   window.navigator.standalone === true;
-        }
-
-        // Try to redirect to the installed app
-        function redirectToApp() {
-            // For Android/Chrome - try to launch the app
-            if ('launchQueue' in window) {
-                console.log('Attempting to launch installed app...');
-            }
-            
-            // For iOS - show a message to open from home screen
-            if (/(iPad|iPhone|iPod)/g.test(navigator.userAgent)) {
-                console.log('iOS device - open from home screen');
-            }
         }
 
         // Hide install button by default, will be shown if needed
