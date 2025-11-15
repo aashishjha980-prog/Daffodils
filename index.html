@@ -21,6 +21,15 @@
     <div class="chat-container">
         <div class="header">
             <h1>💬 Daffodils AI(Aashish Jha)</h1>
+            
+            <!-- Shutdown Notice -->
+            <div class="shutdown-notice">
+                <p>⚠️ App may go shut down, click the button below and after 15 seconds, your app will restart</p>
+                <button id="restartBtn" class="restart-btn">
+                    🔄 Restart App Now
+                </button>
+            </div>
+            
             <button id="installButton" class="install-btn">
                 📱 Install App
             </button>
@@ -38,17 +47,89 @@
         // PWA Install Button Logic
         let deferredPrompt;
         const installButton = document.getElementById('installButton');
+        const restartBtn = document.getElementById('restartBtn');
 
-        // Hide install button by default
+        // Restart button functionality
+        restartBtn.addEventListener('click', function() {
+            // Show countdown message
+            const originalText = restartBtn.textContent;
+            restartBtn.textContent = '🔄 Restarting in 15 seconds...';
+            restartBtn.disabled = true;
+            
+            let countdown = 15;
+            const countdownInterval = setInterval(() => {
+                restartBtn.textContent = `🔄 Restarting in ${countdown} seconds...`;
+                countdown--;
+                
+                if (countdown < 0) {
+                    clearInterval(countdownInterval);
+                    // Redirect to the app URL
+                    window.location.href = 'https://daffodils-ja6n.onrender.com/';
+                }
+            }, 1000);
+        });
+
+        // Check if the app is already installed and redirect if visiting website
+        function checkAppInstalled() {
+            // Check if the app is running in standalone mode (installed)
+            if (window.matchMedia('(display-mode: standalone)').matches || 
+                window.navigator.standalone === true) {
+                console.log('App is running in standalone mode');
+                installButton.style.display = 'none';
+                return true;
+            }
+            
+            // Check if app was previously installed
+            if (localStorage.getItem('appInstalled') === 'true') {
+                console.log('App was previously installed');
+                installButton.style.display = 'none';
+                
+                // If user is visiting the website URL, redirect to open the installed app
+                if (!isInAppEnvironment()) {
+                    redirectToApp();
+                }
+            }
+            
+            return false;
+        }
+
+        // Check if we're in the app environment
+        function isInAppEnvironment() {
+            return window.matchMedia('(display-mode: standalone)').matches || 
+                   window.navigator.standalone === true;
+        }
+
+        // Try to redirect to the installed app
+        function redirectToApp() {
+            // For Android/Chrome - try to launch the app
+            if ('launchQueue' in window) {
+                console.log('Attempting to launch installed app...');
+            }
+            
+            // For iOS - show a message to open from home screen
+            if (/(iPad|iPhone|iPod)/g.test(navigator.userAgent)) {
+                console.log('iOS device - open from home screen');
+            }
+        }
+
+        // Hide install button by default, will be shown if needed
         installButton.style.display = 'none';
 
+        // Check installation status on page load
+        window.addEventListener('load', () => {
+            checkAppInstalled();
+        });
+
         window.addEventListener('beforeinstallprompt', (e) => {
-            // Prevent the mini-infobar from appearing on mobile
-            e.preventDefault();
-            // Stash the event so it can be triggered later
-            deferredPrompt = e;
-            // Show the install button
-            installButton.style.display = 'block';
+            // Only show install button if app is not already installed
+            if (!checkAppInstalled()) {
+                // Prevent the mini-infobar from appearing on mobile
+                e.preventDefault();
+                // Stash the event so it can be triggered later
+                deferredPrompt = e;
+                // Show the install button
+                installButton.style.display = 'block';
+            }
         });
 
         installButton.addEventListener('click', async () => {
@@ -59,7 +140,12 @@
                 const { outcome } = await deferredPrompt.userChoice;
                 if (outcome === 'accepted') {
                     console.log('User accepted the install prompt');
+                    // Save installation status
+                    localStorage.setItem('appInstalled', 'true');
                     installButton.style.display = 'none';
+                    
+                    // Optional: Show success message
+                    alert('App installed successfully! You can now open it from your home screen.');
                 } else {
                     console.log('User dismissed the install prompt');
                 }
@@ -71,9 +157,14 @@
         window.addEventListener('appinstalled', () => {
             // Hide the install button after app is installed
             installButton.style.display = 'none';
+            // Save installation status
+            localStorage.setItem('appInstalled', 'true');
             // Clear the deferredPrompt variable
             deferredPrompt = null;
             console.log('PWA was installed');
+            
+            // Optional: Redirect to app or show message
+            alert('App installed successfully! You can now open it from your home screen.');
         });
 
         // Register service worker
@@ -88,6 +179,14 @@
                     });
             });
         }
+
+        // Additional check for display mode changes
+        window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
+            if (e.matches) {
+                console.log('App is now running in standalone mode');
+                installButton.style.display = 'none';
+            }
+        });
     </script>
 </body>
 </html>
